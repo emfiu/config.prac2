@@ -1,0 +1,7 @@
+package: A
+repository: testdata/dependencies.txt
+test_mode: true
+version: 1.0.0
+image_file: output/graph-a.png
+max_depth: 4
+exclude_substring: ""
