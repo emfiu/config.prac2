@@ -26,6 +26,8 @@ MIN_BOX_WIDTH = 112
 MIN_CANVAS_WIDTH = 640
 MIN_CANVAS_HEIGHT = 320
 ARROW_SIZE = 16
+FORWARD_DIRECTION = 1
+BACKWARD_DIRECTION = -1
 
 
 def to_d2(graph: Graph, root: str) -> str:
@@ -112,14 +114,23 @@ def _edge_points(
     source_center_x = source_x + widths[source] // 2
     target_center_x = target_x + widths[target] // 2
     if source_center_x == target_center_x:
-        direction = 1 if target_y > source_y else -1
+        direction = (
+            FORWARD_DIRECTION
+            if target_y > source_y
+            else BACKWARD_DIRECTION
+        )
         start = (source_center_x, source_y + direction * BOX_HEIGHT // 2)
         target_edge = target_y - direction * BOX_HEIGHT // 2
         end = (target_center_x, target_edge - direction * ARROW_SIZE)
         return start, end
-    direction = 1 if target_center_x > source_center_x else -1
-    source_edge = source_x + widths[source] if direction > 0 else source_x
-    target_edge = target_x if direction > 0 else target_x + widths[target]
+    direction = (
+        FORWARD_DIRECTION
+        if target_center_x > source_center_x
+        else BACKWARD_DIRECTION
+    )
+    forward = direction == FORWARD_DIRECTION
+    source_edge = source_x + widths[source] if forward else source_x
+    target_edge = target_x if forward else target_x + widths[target]
     start = (source_edge, source_y)
     end = (target_edge - direction * ARROW_SIZE, target_y)
     return start, end
