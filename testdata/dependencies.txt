@@ -1,0 +1,8 @@
+# Each line lists one package and its direct dependencies.
+A -> B, C
+B -> D
+C -> D
+D
+E -> F
+F -> E
+G -> A
