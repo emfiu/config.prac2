@@ -25,7 +25,7 @@ BOX_PADDING = 18
 MIN_BOX_WIDTH = 112
 MIN_CANVAS_WIDTH = 640
 MIN_CANVAS_HEIGHT = 320
-ARROW_SIZE = 12
+ARROW_SIZE = 16
 
 
 def to_d2(graph: Graph, root: str) -> str:
@@ -100,6 +100,31 @@ def _draw_arrow(
     draw.polygon([end, left, right], fill=EDGE_COLOR)
 
 
+def _edge_points(
+    source: str,
+    target: str,
+    positions: dict[str, tuple[int, int]],
+    widths: dict[str, int],
+) -> tuple[tuple[int, int], tuple[int, int]]:
+    """Return points at the edges of two labelled node boxes."""
+    source_x, source_y = positions[source]
+    target_x, target_y = positions[target]
+    source_center_x = source_x + widths[source] // 2
+    target_center_x = target_x + widths[target] // 2
+    if source_center_x == target_center_x:
+        direction = 1 if target_y > source_y else -1
+        start = (source_center_x, source_y + direction * BOX_HEIGHT // 2)
+        target_edge = target_y - direction * BOX_HEIGHT // 2
+        end = (target_center_x, target_edge - direction * ARROW_SIZE)
+        return start, end
+    direction = 1 if target_center_x > source_center_x else -1
+    source_edge = source_x + widths[source] if direction > 0 else source_x
+    target_edge = target_x if direction > 0 else target_x + widths[target]
+    start = (source_edge, source_y)
+    end = (target_edge - direction * ARROW_SIZE, target_y)
+    return start, end
+
+
 def save_graph_png(graph: Graph, root: str, path: Path) -> None:
     """Save the graph as D2 source and a labelled PNG image."""
     positions, width, height = _positions(graph, root)
@@ -109,15 +134,6 @@ def save_graph_png(graph: Graph, root: str, path: Path) -> None:
     draw = ImageDraw.Draw(image)
     font = ImageFont.load_default()
     widths = {name: _box_width(draw, font, name) for name in positions}
-    for package, dependencies in graph.items():
-        x, y = positions[package]
-        start = (x + widths[package] // 2, y)
-        for dependency in dependencies:
-            if dependency not in positions:
-                continue
-            target_x, target_y = positions[dependency]
-            end = (target_x + widths[dependency] // 2, target_y)
-            _draw_arrow(draw, start, end)
     for package, (x, y) in positions.items():
         box = (
             x,
@@ -133,4 +149,12 @@ def save_graph_png(graph: Graph, root: str, path: Path) -> None:
         draw.text(
             (x + BOX_PADDING, text_y), package, fill=TEXT_COLOR, font=font
         )
+    for package, dependencies in graph.items():
+        for dependency in dependencies:
+            if dependency not in positions:
+                continue
+            start, end = _edge_points(
+                package, dependency, positions, widths
+            )
+            _draw_arrow(draw, start, end)
     image.save(path, format="PNG")
